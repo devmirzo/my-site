@@ -1,8 +1,59 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { User, Award, Users, Briefcase, GraduationCap } from "lucide-react";
-import { personalInfo, aboutInfo } from "../mock";
+import axios from "axios";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const About = () => {
+  const [aboutInfo, setAboutInfo] = useState(null);
+  const [personalInfo, setPersonalInfo] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [aboutResponse, personalResponse] = await Promise.all([
+          axios.get(`${API}/about-info`),
+          axios.get(`${API}/personal-info`)
+        ]);
+        setAboutInfo(aboutResponse.data);
+        setPersonalInfo(personalResponse.data);
+      } catch (error) {
+        console.error('Error fetching about info:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return (
+      <section id="about" className="py-20 bg-slate-800/50">
+        <div className="container mx-auto px-6">
+          <div className="text-center">
+            <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-slate-400">Yuklanmoqda...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!aboutInfo) {
+    return (
+      <section id="about" className="py-20 bg-slate-800/50">
+        <div className="container mx-auto px-6">
+          <div className="text-center">
+            <p className="text-red-400">Ma'lumotlarni yuklashda xatolik yuz berdi</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const stats = [
     {
       icon: <Award className="w-8 h-8" />,

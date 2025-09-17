@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Code, Server, Database, Image, GitBranch, Layers } from "lucide-react";
-import { skills } from "../mock";
+import axios from "axios";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const Skills = () => {
+  const [skills, setSkills] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   // Icon mapping
   const iconMap = {
@@ -16,9 +21,24 @@ const Skills = () => {
     "git-branch": <GitBranch className="w-8 h-8" />
   };
 
+  useEffect(() => {
+    const fetchSkills = async () => {
+      try {
+        const response = await axios.get(`${API}/skills`);
+        setSkills(response.data);
+      } catch (error) {
+        console.error('Error fetching skills:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSkills();
+  }, []);
+
   // Auto-play carousel
   useEffect(() => {
-    if (isAutoPlaying) {
+    if (isAutoPlaying && skills.length > 0) {
       const interval = setInterval(() => {
         setCurrentIndex((prevIndex) => 
           prevIndex === skills.length - 1 ? 0 : prevIndex + 1
@@ -26,7 +46,7 @@ const Skills = () => {
       }, 3000);
       return () => clearInterval(interval);
     }
-  }, [isAutoPlaying]);
+  }, [isAutoPlaying, skills.length]);
 
   const nextSlide = () => {
     setCurrentIndex(currentIndex === skills.length - 1 ? 0 : currentIndex + 1);
@@ -42,6 +62,31 @@ const Skills = () => {
     setCurrentIndex(index);
     setIsAutoPlaying(false);
   };
+
+  if (loading) {
+    return (
+      <section id="skills" className="py-20 bg-slate-900">
+        <div className="container mx-auto px-6">
+          <div className="text-center">
+            <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-slate-400">Yuklanmoqda...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (skills.length === 0) {
+    return (
+      <section id="skills" className="py-20 bg-slate-900">
+        <div className="container mx-auto px-6">
+          <div className="text-center">
+            <p className="text-red-400">Ko'nikmalar ma'lumotlarini yuklashda xatolik yuz berdi</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="skills" className="py-20 bg-slate-900">
@@ -75,7 +120,7 @@ const Skills = () => {
                       <div className="mb-8">
                         <div className="w-24 h-24 mx-auto bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full flex items-center justify-center border border-blue-500/30">
                           <div className="text-blue-400">
-                            {iconMap[skill.icon]}
+                            {iconMap[skill.icon] || <Code className="w-8 h-8" />}
                           </div>
                         </div>
                       </div>
@@ -167,7 +212,7 @@ const Skills = () => {
               >
                 <div className="text-center">
                   <div className="text-blue-400 mb-2 flex justify-center">
-                    {iconMap[skill.icon]}
+                    {iconMap[skill.icon] || <Code className="w-6 h-6" />}
                   </div>
                   <h4 className="text-white font-medium text-sm mb-1">{skill.name}</h4>
                   <p className="text-slate-400 text-xs">{skill.level}%</p>

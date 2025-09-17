@@ -1,9 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Mail, Phone, MapPin, Send, Github, Linkedin, Instagram } from "lucide-react";
-import { personalInfo, socialLinks } from "../mock";
 import { useToast } from "../hooks/use-toast";
+import axios from "axios";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const Contact = () => {
+  const [personalInfo, setPersonalInfo] = useState(null);
+  const [socialLinks, setSocialLinks] = useState([]);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -11,6 +16,7 @@ const Contact = () => {
     message: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   // Social media icons mapping
@@ -20,6 +26,25 @@ const Contact = () => {
     send: <Send size={24} />,
     instagram: <Instagram size={24} />
   };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [personalResponse, socialResponse] = await Promise.all([
+          axios.get(`${API}/personal-info`),
+          axios.get(`${API}/social-links`)
+        ]);
+        setPersonalInfo(personalResponse.data);
+        setSocialLinks(socialResponse.data);
+      } catch (error) {
+        console.error('Error fetching contact data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const handleInputChange = (e) => {
     setFormData({
@@ -32,16 +57,49 @@ const Contact = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate form submission
-    setTimeout(() => {
+    try {
+      const response = await axios.post(`${API}/contact`, formData);
+      
       toast({
-        title: "Xabar yuborildi!",
-        description: "Tez orada sizga javob beraman.",
+        title: "Xabar yuborildi! ✅",
+        description: response.data.message,
       });
+      
       setFormData({ name: '', email: '', subject: '', message: '' });
+    } catch (error) {
+      toast({
+        title: "Xatolik yuz berdi ❌",
+        description: error.response?.data?.detail || "Xabar yuborishda muammo bo'ldi",
+      });
+    } finally {
       setIsSubmitting(false);
-    }, 1000);
+    }
   };
+
+  if (loading) {
+    return (
+      <section id="contact" className="py-20 bg-slate-900">
+        <div className="container mx-auto px-6">
+          <div className="text-center">
+            <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-slate-400">Yuklanmoqda...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!personalInfo) {
+    return (
+      <section id="contact" className="py-20 bg-slate-900">
+        <div className="container mx-auto px-6">
+          <div className="text-center">
+            <p className="text-red-400">Ma'lumotlarni yuklashda xatolik yuz berdi</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="contact" className="py-20 bg-slate-900">
@@ -114,7 +172,7 @@ const Contact = () => {
                       className="w-12 h-12 bg-slate-800/50 hover:bg-blue-600 rounded-full flex items-center justify-center transition-all duration-300 hover:transform hover:scale-110 border border-slate-700 hover:border-blue-500 group"
                     >
                       <div className="text-slate-400 group-hover:text-white transition-colors duration-300">
-                        {socialIcons[social.icon]}
+                        {socialIcons[social.icon] || <Send size={24} />}
                       </div>
                     </a>
                   ))}
@@ -214,6 +272,14 @@ const Contact = () => {
                     )}
                   </button>
                 </form>
+
+                {/* Telegram Notice */}
+                <div className="mt-6 p-4 bg-blue-600/10 border border-blue-500/30 rounded-lg">
+                  <p className="text-blue-400 text-sm flex items-center gap-2">
+                    <Send size={16} />
+                    Sizning xabaringiz Telegram bot orqali ham yuboriladi
+                  </p>
+                </div>
               </div>
             </div>
           </div>
