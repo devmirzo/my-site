@@ -6,11 +6,30 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const Footer = () => {
+  const [personalInfo, setPersonalInfo] = useState(null);
+
+  useEffect(() => {
+    const fetchPersonalInfo = async () => {
+      try {
+        const response = await axios.get(`${API}/personal-info`);
+        setPersonalInfo(response.data);
+      } catch (error) {
+        console.error('Error fetching personal info:', error);
+      }
+    };
+
+    fetchPersonalInfo();
+  }, []);
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const currentYear = new Date().getFullYear();
+
+  if (!personalInfo) {
+    return null; // or loading state
+  }
 
   return (
     <footer className="bg-slate-800/50 border-t border-slate-700">
