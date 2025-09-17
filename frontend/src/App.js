@@ -23,6 +23,7 @@ function App() {
           <Contact />
         </main>
         <Footer />
+        <Toaster />
       </BrowserRouter>
     </div>
   );
